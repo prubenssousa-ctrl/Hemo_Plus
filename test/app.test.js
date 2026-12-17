@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import { createApp } from "../server/app.js";
+import { saveUser } from "../server/auth.js";
+import { openDb } from "../server/db.js";
+import { ageOn, eligibilityProblem, isCpf, isDate, screeningProblem, slotTimes } from "../server/rules.js";
+
+// 2026-03-02 é segunda-feira.
+let now;
+let db;
+let server;
+let base;
+let cookie;
+
+before(async () => {
+  db = openDb(":memory:");
+  await saveUser(db, "admin", "Admin", "senha-de-teste");
+  server = createApp(db, { clock: () => now });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+  const res = await post("/api/login", { username: "admin", password: "senha-de-teste" });
+  cookie = res.headers.get("set-cookie").split(";")[0];
+});
+after(() => server.close());
+beforeEach(() => {
+  now = { date: "2026-03-02", time: "07:00" };
+  db.exec("DELETE FROM bags; DELETE FROM donations; DELETE FROM appointments; DELETE FROM donors;");
+});
+
+const post = (path, body, headers = {}) => fetch(base + path, {
+  method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body),
+});
+async function call(method, path, body) {
+  const res = await (method === "GET" ? fetch(base + path, { headers: { cookie } }) : post(path, body, { cookie }));
+  return { status: res.status, data: await res.json() };
+}
+function cpfFor(seed) {
+  const digits = String(seed).padStart(9, "12345678");
+  for (let i = 0; i < 100; i++) {
+    const cpf = digits + String(i).padStart(2, "0");
+    if (isCpf(cpf)) return cpf;
+  }
+}
+const person = (seed, extra = {}) => ({
+  name: "Ana Teste", cpf: cpfFor(seed), phone: "(11) 91234-5678", birthDate: "1990-05-10", sex: "F",
+  unitId: 1, date: "2026-03-02", time: "09:00", minWeight: true, consent: true, ...extra,
+});
+const firstId = () => db.prepare("SELECT MAX(id) AS id FROM appointments").get().id;
+const screening = { weight: 65, hemoglobin: 13.5, volume: 450 };
+
+test("regras: CPF, datas, idade e horários", () => {
+  assert.ok(isCpf("52998224725"));
+  assert.ok(!isCpf("52998224724"));
+  assert.ok(!isCpf("11111111111"));
+  assert.ok(!isDate("2026-02-30"));
+  assert.equal(ageOn("2010-03-03", "2026-03-02"), 15);
+  assert.equal(ageOn("2010-03-02", "2026-03-02"), 16);
+  const unit = { open_time: "08:00", close_time: "17:00", saturday_close: "12:00", slot_minutes: 30 };
+  assert.equal(slotTimes(unit, "2026-03-02").length, 18);
+  assert.equal(slotTimes(unit, "2026-03-07").at(-1), "11:30");
+  assert.deepEqual(slotTimes(unit, "2026-03-08"), []);
+});
+
+test("regras: intervalo, limite anual e idade", () => {
+  const man = { birthDate: "1990-01-01", sex: "M" };
+  assert.match(eligibilityProblem(man, "2026-03-01", ["2026-01-01"]), /02\/03\/2026/);
+  assert.equal(eligibilityProblem(man, "2026-03-02", ["2026-01-01"]), null);
+  assert.match(eligibilityProblem({ ...man, sex: "F" }, "2026-03-31", ["2026-01-01"]), /01\/04\/2026/);
+  assert.match(eligibilityProblem(man, "2026-12-01", ["2026-01-01", "2026-03-10", "2026-06-01", "2026-08-10"]), /4 doações/);
+  const older = { birthDate: "1964-01-01", sex: "M" };
+  assert.match(eligibilityProblem(older, "2026-03-02", []), /primeira doação/);
+  assert.equal(eligibilityProblem({ ...older, donatedBefore: true }, "2026-03-02", []), null);
+  assert.ok(eligibilityProblem({ birthDate: "1956-03-02", sex: "M", donatedBefore: true }, "2026-03-02", []));
+});
+
+test("regras: triagem", () => {
+  assert.equal(screeningProblem("F", screening), null);
+  assert.match(screeningProblem("F", { ...screening, weight: 49.9 }), /Peso/);
+  assert.match(screeningProblem("M", { ...screening, hemoglobin: 12.9 }), /Hemoglobina/);
+  assert.match(screeningProblem("F", { ...screening, weight: 52 }), /416 mL/);
+});
+
+test("agenda, consulta e cancela, liberando a vaga", async () => {
+  assert.deepEqual((await call("GET", "/api/stock")).data, []);
+  const booked = await call("POST", "/api/appointments", person(1));
+  assert.equal(booked.status, 200);
+  assert.equal(booked.data.unit, "Hemocentro Central");
+  const key = { code: booked.data.code, cpf: cpfFor(1) };
+  assert.equal((await call("POST", "/api/appointments", person(1, { time: "10:00" }))).status, 409);
+  assert.equal((await call("POST", "/api/appointments/lookup", { ...key, cpf: cpfFor(2) })).status, 404);
+  assert.equal((await call("POST", "/api/appointments/cancel", key)).data.status, "cancelado");
+  assert.equal((await call("POST", "/api/appointments/cancel", key)).status, 409);
+  assert.equal((await call("POST", "/api/appointments", person(1))).status, 200);
+});
+
+test("não ultrapassa a capacidade do horário", async () => {
+  const results = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => call("POST", "/api/appointments", person(n))));
+  assert.equal(results.filter((r) => r.status === 200).length, 4);
+  assert.equal(results.filter((r) => r.status === 409).length, 2);
+});
+
+test("recusa dados inválidos e horários passados", async () => {
+  const { createService } = await import("../server/service.js");
+  const { book } = createService(db, () => now);
+  const bad = [{ cpf: "123" }, { consent: false }, { minWeight: false }, { birthDate: "2015-01-01" }, { date: "2026-03-01" },
+    { date: "2026-03-08" }, { time: "09:10" }, { unitId: 99 }, { phone: "123" }, { sex: "X" }, { date: "2026-12-01" }];
+  for (const extra of bad) {
+    assert.throws(() => book(person(1, extra)), (e) => e.status === 400 || e.status === 422, JSON.stringify(extra));
+  }
+  now.time = "09:00";
+  assert.throws(() => book(person(1)), { status: 400 });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM donors").get().n, 0);
+});
+
+test("CPF cadastrado exige dados iguais", async () => {
+  const { data } = await call("POST", "/api/appointments", person(1));
+  await call("POST", "/api/appointments/cancel", { code: data.code, cpf: cpfFor(1) });
+  assert.equal((await call("POST", "/api/appointments", person(1, { birthDate: "1991-05-10" }))).status, 409);
+});
+
+test("coleta gera bolsa que percorre análise, estoque e saída", async () => {
+  await call("POST", "/api/appointments", person(1));
+  const path = `/api/admin/appointments/${firstId()}/donation`;
+  assert.equal((await call("POST", path, { ...screening, hemoglobin: 10 })).status, 422);
+  const { status, data } = await call("POST", path, screening);
+  assert.equal(status, 200);
+  assert.equal((await call("POST", path, screening)).status, 409);
+  const bag = `/api/admin/bags/${data.bagId}`;
+  const available = async () => (await call("GET", "/api/admin/dashboard")).data.stock.find((s) => s.type === "O-").count;
+
+  // O site recebe só o nível, nunca a quantidade.
+  assert.deepEqual((await call("GET", "/api/stock")).data[0], { type: "O-", level: "critico" });
+  assert.equal(await available(), 0);
+  assert.equal((await call("POST", bag, { action: "utilizar", note: "Hospital" })).status, 409);
+  assert.equal((await call("POST", bag, { action: "liberar", bloodType: "O-" })).status, 400);
+  assert.equal((await call("POST", bag, { action: "liberar", bloodType: "O-", serologyOk: true })).status, 200);
+  assert.equal(await available(), 1);
+  assert.equal((await call("GET", "/api/admin/donors?q=ana")).data[0].bloodType, "O-");
+
+  now.date = "2026-04-07"; // um dia após os 35 de validade
+  assert.equal(await available(), 0);
+  assert.equal((await call("POST", bag, { action: "utilizar", note: "Hospital" })).status, 409);
+  now.date = "2026-04-06";
+  assert.equal((await call("POST", bag, { action: "utilizar", note: "Hospital" })).status, 200);
+  assert.equal(await available(), 0);
+  assert.equal((await call("POST", "/api/appointments", person(1, { date: "2026-04-20" }))).status, 422);
+});
+
+test("menor de idade exige autorização do responsável", async () => {
+  const booked = await call("POST", "/api/appointments", person(1, { birthDate: "2009-01-01" }));
+  assert.equal(booked.data.minor, true);
+  const path = `/api/admin/appointments/${firstId()}/donation`;
+  assert.equal((await call("POST", path, screening)).status, 422);
+  assert.equal((await call("POST", path, { ...screening, guardianConsent: true })).status, 200);
+});
+
+test("agendamento futuro não aceita coleta nem falta", async () => {
+  await call("POST", "/api/appointments", person(1, { date: "2026-03-03" }));
+  const path = `/api/admin/appointments/${firstId()}`;
+  assert.equal((await call("POST", `${path}/donation`, screening)).status, 409);
+  assert.equal((await call("POST", `${path}/close`, { status: "faltou" })).status, 409);
+  assert.equal((await call("POST", `${path}/close`, { status: "cancelado" })).status, 200);
+});
+
+test("segurança: painel fechado, origem, arquivos e limite de login", async () => {
+  for (const path of ["me", "dashboard", "appointments", "donors", "donors/1", "bags"]) {
+    assert.equal((await fetch(`${base}/api/admin/${path}`)).status, 401, path);
+  }
+  assert.equal((await post("/api/admin/bags/1", { action: "descartar" })).status, 401);
+  assert.equal((await post("/api/appointments", person(1), { Origin: "http://outro.site" })).status, 403);
+  assert.equal((await fetch(`${base}/..%2fpackage.json`)).status, 404);
+  assert.equal((await fetch(`${base}/..%2fserver%2fapp.js`)).status, 404);
+  assert.equal((await fetch(`${base}/admin`)).status, 200);
+  let last;
+  for (let i = 0; i < 11; i++) last = await post("/api/login", { username: "admin", password: "errada" });
+  assert.equal(last.status, 429);
+});

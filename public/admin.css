@@ -1,0 +1,62 @@
+.admin { background: #faf8f7; min-height: 100vh; }
+
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login form { width: min(400px, 100%); }
+.login h1 { font: 800 24px "Manrope", sans-serif; margin: 24px 0; }
+.login label { display: block; margin-bottom: 16px; }
+
+.panel-bar { background: white; border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+.panel-bar nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.panel-bar nav a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 700; padding: 9px 14px; border-radius: 8px; }
+.panel-bar nav a:hover { color: var(--ink); background: #faf5f2; }
+.panel-bar nav a[aria-current] { color: var(--red-dark); background: #fff0ed; }
+.panel-user { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+
+.panel-main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 60px; }
+.panel-main h1 { font: 800 28px "Manrope", sans-serif; letter-spacing: -.8px; margin: 0 0 20px; }
+.panel-main h2, dialog h2 { font: 800 19px "Manrope", sans-serif; margin: 32px 0 14px; }
+
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.summary a { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 18px; color: var(--ink); text-decoration: none; }
+.summary a:hover { border-color: #d9ccc6; }
+.summary strong { display: block; font: 800 30px "Manrope", sans-serif; }
+.summary span { color: var(--muted); font-size: 13px; }
+.summary .alert strong { color: var(--red-dark); }
+
+.filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 18px; }
+.filters label, dialog label { color: #5d575f; font-size: 13px; font-weight: 700; }
+.filters input, .filters select, dialog input, dialog select, dialog textarea { display: block; height: 42px; margin-top: 6px; border: 1px solid #ddd3ce; border-radius: 8px; padding: 0 12px; background: white; color: var(--ink); }
+.filters input[type="search"] { width: min(340px, 80vw); }
+
+.table-wrap { background: white; border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-size: 12px; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td small { display: block; color: var(--muted); margin-top: 2px; }
+.empty { padding: 36px; text-align: center; color: var(--muted); margin: 0; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.small-button { border: 1px solid #ddd3ce; background: white; color: var(--ink); border-radius: 7px; min-height: 34px; padding: 0 12px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.small-button:hover { border-color: var(--ink); }
+.small-button.main { background: var(--red-dark); border-color: var(--red-dark); color: white; }
+.link-button { border: 0; background: none; padding: 0; color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+
+dialog { border: 0; border-radius: 16px; padding: 28px; width: min(520px, calc(100vw - 32px)); color: var(--ink); box-shadow: 0 24px 70px rgba(40,30,25,.25); }
+dialog.wide { width: min(820px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(37,33,44,.45); }
+dialog h2 { margin-top: 0; }
+dialog label { display: block; margin-bottom: 14px; }
+dialog input, dialog select, dialog textarea { width: 100%; }
+dialog textarea { height: 84px; padding: 10px 12px; font: inherit; }
+dialog .check { display: flex; gap: 10px; align-items: flex-start; }
+dialog .check input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 18px; }
+
+@media (max-width: 680px) {
+  .summary { grid-template-columns: 1fr 1fr; }
+  .panel-bar { gap: 12px; }
+  .panel-bar nav { order: 3; width: 100%; }
+  .panel-bar nav a { padding: 9px 11px; }
+}

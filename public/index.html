@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ef3340" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <title>HemoPlus | Doe sangue, salve vidas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="HemoPlus página inicial">
+        <span class="brand-mark" aria-hidden="true"><span>+</span></span>
+        <span>Hemo<span>Plus</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a class="active" href="#inicio">Início</a>
+        <a href="#como-doar">Como doar</a>
+        <a href="#agendamento">Agendamento</a>
+        <a href="#consulta">Meu agendamento</a>
+        <a href="#duvidas">Dúvidas</a>
+      </nav>
+      <button class="nav-action" type="button" data-scroll="agendamento">Agendar doação</button>
+      <button class="menu-button" type="button" aria-label="Abrir menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero" id="inicio">
+        <div class="hero-copy">
+          <span class="eyebrow">Sua doação transforma vidas</span>
+          <h1>Uma pequena atitude.<br /><em>Um grande impacto.</em></h1>
+          <p>Doe sangue, compartilhe esperança e ajude milhares de pessoas que dependem dessa corrente de solidariedade.</p>
+          <div class="hero-actions">
+            <button class="primary-button" type="button" data-scroll="agendamento">Quero doar agora <span>→</span></button>
+            <a class="text-button" href="#como-doar">Veja como doar <span>↓</span></a>
+          </div>
+          <div class="hero-proof">
+            <div class="avatars" aria-hidden="true">
+              <span class="avatar avatar-1">A</span>
+              <span class="avatar avatar-2">M</span>
+              <span class="avatar avatar-3">J</span>
+            </div>
+            <div><strong>+12 mil</strong><small>vidas impactadas</small></div>
+          </div>
+        </div>
+        <div class="hero-visual" aria-label="Ilustração de doador">
+          <div class="red-orbit orbit-one"></div>
+          <div class="red-orbit orbit-two"></div>
+          <div class="pulse pulse-one">+ 1 vida</div>
+          <div class="pulse pulse-two"><span>♥</span></div>
+          <div class="heart-badge"><span>♥</span></div>
+          <div class="person">
+            <div class="person-head"></div>
+            <div class="person-hair"></div>
+            <div class="person-neck"></div>
+            <div class="person-body">
+              <div class="shirt-fold"></div>
+            </div>
+            <div class="person-arm person-arm-left"></div>
+            <div class="person-arm person-arm-right"></div>
+            <div class="blood-bag">
+              <div class="bag-top"></div>
+              <div class="bag-body"><span>+</span></div>
+              <div class="bag-tube"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Dados da doação">
+        <article><strong>45</strong><span>minutos</span><small>de uma doação</small></article>
+        <article><strong>3</strong><span>vidas</span><small>podem ser ajudadas</small></article>
+        <article><strong>60</strong><span>dias</span><small>entre doações (90 para mulheres)</small></article>
+      </section>
+
+      <section class="section stock-section" id="estoque" hidden>
+        <div class="section-heading">
+          <span class="eyebrow">Estoque de sangue</span>
+          <h2>Quais tipos precisam de você</h2>
+        </div>
+        <ul class="stock-list" id="stock-list"></ul>
+      </section>
+
+      <section class="section donate-section" id="como-doar">
+        <div class="section-heading">
+          <span class="eyebrow">Passo a passo</span>
+          <h2>Doar é simples</h2>
+          <p>Em poucos minutos você pode fazer toda a diferença.</p>
+        </div>
+        <div class="steps">
+          <article><div class="step-icon">01</div><h3>Agende</h3><p>Escolha uma unidade e o melhor horário para você.</p></article>
+          <article><div class="step-icon">02</div><h3>Prepare-se</h3><p>Durma bem, alimente-se e leve um documento com foto.</p></article>
+          <article><div class="step-icon">03</div><h3>Doe</h3><p>Faça uma triagem rápida e realize sua doação.</p></article>
+        </div>
+      </section>
+
+      <section class="section booking-section" id="agendamento">
+        <div class="booking-copy">
+          <span class="eyebrow">Faça parte dessa corrente</span>
+          <h2>Agende sua doação</h2>
+          <p>Escolha a unidade mais próxima e garanta seu horário.</p>
+          <div class="requirement"><span>✓</span><div><strong>Requisitos básicos</strong><p>Peso acima de 50 kg e idade entre 16 e 69 anos.</p></div></div>
+        </div>
+        <div>
+          <form class="booking-form" id="booking-form">
+            <div class="form-row">
+              <label>Nome completo<input name="name" type="text" placeholder="Seu nome" autocomplete="name" minlength="3" maxlength="120" required /></label>
+              <label>CPF<input name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off" required /></label>
+            </div>
+            <div class="form-row">
+              <label>Telefone<input name="phone" type="tel" placeholder="(00) 00000-0000" autocomplete="tel-national" required /></label>
+              <label>Data de nascimento<input name="birthDate" type="date" autocomplete="bday" required /></label>
+            </div>
+            <div class="form-row">
+              <label>Sexo biológico
+                <select name="sex" required>
+                  <option value="">Selecione</option>
+                  <option value="F">Feminino</option>
+                  <option value="M">Masculino</option>
+                </select>
+              </label>
+              <label>Unidade
+                <select name="unitId" required>
+                  <option value="">Selecione uma unidade</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>Data da doação<input name="date" type="date" required /></label>
+              <label>Horário
+                <select name="time" required disabled>
+                  <option value="">Escolha unidade e data</option>
+                </select>
+              </label>
+            </div>
+            <label class="check"><input name="minWeight" type="checkbox" required /><span>Peso 50 kg ou mais</span></label>
+            <label class="check"><input name="donatedBefore" type="checkbox" /><span>Já doei sangue antes</span></label>
+            <label class="check"><input name="consent" type="checkbox" required /><span>Autorizo o uso destes dados para o agendamento e o atendimento da minha doação</span></label>
+            <p class="form-error" role="alert" hidden></p>
+            <button class="primary-button full" type="submit">Confirmar agendamento <span>→</span></button>
+          </form>
+          <div class="booking-form booking-result" id="booking-result" tabindex="-1" hidden></div>
+        </div>
+      </section>
+
+      <section class="section lookup-section" id="consulta">
+        <div class="section-heading">
+          <span class="eyebrow">Meu agendamento</span>
+          <h2>Consulte ou cancele</h2>
+          <p>Use o código recebido ao agendar e o seu CPF.</p>
+        </div>
+        <form class="booking-form lookup-form" id="lookup-form">
+          <div class="form-row">
+            <label>Código<input name="code" type="text" autocomplete="off" maxlength="8" required /></label>
+            <label>CPF<input name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off" required /></label>
+          </div>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="primary-button full" type="submit">Consultar</button>
+          <div id="lookup-result" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="section faq-section" id="duvidas">
+        <div class="section-heading">
+          <span class="eyebrow">Informações importantes</span>
+          <h2>Dúvidas frequentes</h2>
+        </div>
+        <div class="faq-list">
+          <details><summary>Quem pode doar sangue?<span>+</span></summary><p>Em geral, podem doar pessoas entre 16 e 69 anos, com peso mínimo de 50 kg e boa saúde. A primeira doação deve ser feita até os 60 anos, e menores de 18 precisam da autorização do responsável.</p></details>
+          <details><summary>É preciso estar em jejum?<span>+</span></summary><p>Não. O ideal é estar alimentado e evitar alimentos gordurosos nas quatro horas anteriores à doação.</p></details>
+          <details><summary>Com que frequência posso doar?<span>+</span></summary><p>Homens podem doar a cada 60 dias, até 4 vezes em 12 meses. Mulheres, a cada 90 dias, até 3 vezes em 12 meses.</p></details>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand footer-brand" href="#"><span class="brand-mark"><span>+</span></span><span>Hemo<span>Plus</span></span></a>
+      <p>Transformando solidariedade em vidas.</p>
+      <span>© 2026 HemoPlus · <a href="/admin">Acesso da equipe</a></span>
+    </footer>
+
+    <div class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="script.js"></script>
+  </body>
+</html>

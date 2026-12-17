@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <title>HemoPlus | Painel da equipe</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body class="admin">
+    <main class="login" id="login" hidden>
+      <form class="booking-form" id="login-form">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><span>+</span></span><span>Hemo<span>Plus</span></span></a>
+        <h1>Painel da equipe</h1>
+        <label>Usuário<input name="username" autocomplete="username" autocapitalize="none" required /></label>
+        <label>Senha<input name="password" type="password" autocomplete="current-password" required /></label>
+        <p class="form-error" role="alert" hidden></p>
+        <button class="primary-button full" type="submit">Entrar</button>
+      </form>
+    </main>
+
+    <div id="panel" hidden>
+      <header class="panel-bar">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><span>+</span></span><span>Hemo<span>Plus</span></span></a>
+        <nav aria-label="Painel">
+          <a href="#resumo">Resumo</a>
+          <a href="#agenda">Agenda</a>
+          <a href="#doadores">Doadores</a>
+          <a href="#estoque">Estoque</a>
+        </nav>
+        <div class="panel-user"><span id="user-name"></span><button class="small-button" id="logout" type="button">Sair</button></div>
+      </header>
+      <main class="panel-main" id="view"></main>
+    </div>
+
+    <dialog id="dialog"></dialog>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="admin.js"></script>
+  </body>
+</html>
