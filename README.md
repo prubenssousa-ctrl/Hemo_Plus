@@ -1,17 +1,49 @@
-# HemoPlus
+# 🩸 HemoPlus
 
-Sistema para bancos de sangue: site de agendamento para doadores e painel da equipe com agenda, triagem, doadores e estoque de bolsas.
+Sistema para bancos de sangue que reúne site institucional, pré-cadastro de doadores e painel administrativo com triagem, controle de bolsas, movimentação de estoque e auditoria.
 
-## Como rodar
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933?style=flat&logo=node.js&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat&logo=sqlite&logoColor=white)
+![Sem dependências externas](https://img.shields.io/badge/depend%C3%AAncias-nenhuma-blue?style=flat)
 
-Requer Node.js 24 ou mais recente. Não há dependências para instalar.
+## ▶️ Demo pública
 
-```
+Teste o HemoPlus direto no celular ou no computador, sem instalar nada — site do doador com agendamento e painel da equipe, com dados fictícios de demonstração:
+
+**[Abrir a demo do HemoPlus](https://muse.ai/s/hemoplus-demo-publica-cxq79xlxwxmxvhxqa/-Cj5edv9APb3eNIZL7D5eV6LEor2uMmXsZpn2V81FwY)**
+
+## ✨ Funcionalidades
+
+- **Site institucional** do banco de sangue
+- **Pré-cadastro de doadores** pelo site
+- **Painel administrativo** (`/admin`) com:
+  - Triagem de doadores
+  - Controle de bolsas de sangue
+  - Movimentação de estoque
+  - Auditoria das operações
+- **Regras de triagem e estoque** centralizadas em `server/rules.js`
+- **Banco SQLite** criado automaticamente, sem dependências externas
+
+## 🛠️ Tecnologias
+
+- JavaScript
+- Node.js 24 ou superior
+- npm
+- SQLite
+
+## 🚀 Como rodar
+
+```bash
+git clone https://github.com/prubenssousa-ctrl/Hemo_Plus.git
+cd Hemo_Plus
 npm start
 ```
 
+Depois, acesse:
+
 - Site: http://127.0.0.1:3000
-- Painel: http://127.0.0.1:3000/admin
+- Painel administrativo: http://127.0.0.1:3000/admin
 
 Na primeira execução, o terminal mostra uma única vez a senha do usuário `admin`.
 
@@ -20,6 +52,23 @@ Na primeira execução, o terminal mostra uma única vez a senha do usuário `ad
 | `npm run dev` | Inicia e reinicia a cada alteração no servidor |
 | `npm test` | Roda os testes |
 | `npm run user -- maria "Maria Silva"` | Cria um usuário do painel ou redefine a senha dele |
+
+## 🧪 Testes
+
+```bash
+npm test
+```
+
+## 📁 Estrutura do projeto
+
+```text
+Hemo_Plus/
+├── public/       # Site e arquivos públicos
+├── server/       # Servidor e regras de negócio (rules.js)
+├── test/         # Testes automatizados
+├── package.json
+└── README.md
+```
 
 ## Fluxo
 
@@ -56,3 +105,15 @@ As unidades, os horários e a capacidade ficam na tabela `units`. As três unida
 - Publique com HTTPS e `COOKIE_SECURE=1`. Atrás de um proxy reverso, o limite de tentativas passa a contar o IP do proxy; configure o limite nele.
 - Faça backup do arquivo do banco e restrinja o acesso a ele: contém CPF e dados de saúde, sem criptografia.
 - Defina política de privacidade, prazo de retenção e atendimento aos titulares (LGPD).
+
+## 👨‍💻 Autor
+
+**Pedro Rubem** — estudante de TADS no IFPI Floriano
+
+- GitHub: [@prubenssousa-ctrl](https://github.com/prubenssousa-ctrl)
+- Instagram: [@pedrubem](https://www.instagram.com/pedrubem)
+- LinkedIn: [Pedro Rubem de Sousa Oliveira](https://www.linkedin.com/in/pedro-rubem-de-sousa-oliveira-325272412)
+
+## 📄 Licença
+
+Este projeto ainda não possui uma licença definida. Todos os direitos reservados ao autor.
