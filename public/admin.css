@@ -60,3 +60,7 @@ dialog .check input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
   .panel-bar nav { order: 3; width: 100%; }
   .panel-bar nav a { padding: 9px 11px; }
 }
+
+.reason-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
+.reason-chip { border: 1px solid #f0c9c4; background: #fff5f3; color: var(--red-dark); border-radius: 999px; min-height: 30px; padding: 0 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.reason-chip:hover { border-color: var(--red-dark); }

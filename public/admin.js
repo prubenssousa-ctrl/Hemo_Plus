@@ -76,7 +76,36 @@ function openForm({ title, hint, fields, submit, onsave }) {
   dialog.showModal();
 }
 
-const noteField = (label, required = true) => h("label", {}, label, h("textarea", { name: "note", maxlength: 300, required }));
+const noteField = (label, required = true, placeholder = "") =>
+  h("label", {}, label, h("textarea", { name: "note", maxlength: 300, required, placeholder }));
+
+// Motivos comuns de inaptidão: atalhos que preenchem a observação (texto livre continua permitido).
+const INAPTO_REASONS = [
+  "Hemoglobina abaixo do mínimo",
+  "Peso abaixo de 50 kg",
+  "Pressão arterial alterada",
+  "Tatuagem recente",
+  "Uso de medicação",
+  "Intervalo entre doações",
+];
+
+function inaptoField() {
+  const textarea = h("textarea", {
+    name: "note", maxlength: 300, required: true,
+    placeholder: "Ex.: hemoglobina 12,1 g/dL na triagem de hoje",
+  });
+  const chips = h("div", { class: "reason-chips" }, INAPTO_REASONS.map((reason) =>
+    h("button", {
+      type: "button", class: "reason-chip",
+      onclick: () => {
+        const parts = textarea.value.split(";").map((part) => part.trim()).filter(Boolean);
+        if (!parts.includes(reason)) parts.push(reason);
+        textarea.value = parts.join("; ");
+        textarea.focus();
+      },
+    }, reason)));
+  return h("div", {}, h("label", {}, "Observação — motivo da inaptidão", textarea), chips);
+}
 const checkField = (name, label) => h("label", { class: "check" }, h("input", { type: "checkbox", name, required: true }), h("span", {}, label));
 
 // ---- Resumo ----
@@ -133,7 +162,7 @@ function closeForm(row, status) {
   openForm({
     title: copy.title,
     hint: `${row.name}, ${formatDate(row.date)} às ${row.time}. Esta ação não pode ser desfeita.`,
-    fields: noteField(copy.label, status === "inapto"),
+    fields: status === "inapto" ? inaptoField() : noteField(copy.label, false),
     submit: copy.submit,
     onsave: async (data) => {
       await api(`/admin/appointments/${row.id}/close`, { status, note: data.get("note") });
