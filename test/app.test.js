@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../server/app.js";
 import { saveUser } from "../server/auth.js";
 import { openDb } from "../server/db.js";
-import { ageOn, eligibilityProblem, isCpf, isDate, nextDonationDate, screeningProblem, slotTimes } from "../server/rules.js";
+import { ageOn, eligibilityProblem, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes } from "../server/rules.js";
 
 // 2026-03-02 é segunda-feira.
 let now;
@@ -202,4 +202,31 @@ test("relatório do dia resume agendamentos, coletas e inaptos", async () => {
   assert.equal(r.inapto, 1);
   assert.equal(r.collectedTotal, 1);
   assert.match(r.inaptos[0].reason, /hemoglobina/);
+});
+
+test("busca rápida de doador por nome sem acento e por CPF pontuado", async () => {
+  assert.equal(normalizeText("João Ávila"), "joao avila");
+  await call("POST", "/api/appointments", person(7, { name: "João Ávila" }));
+  await call("POST", `/api/admin/appointments/${firstId()}/donation`, screening);
+  await call("POST", "/api/appointments", person(8, { name: "Maria Souza", time: "10:00" }));
+  await call("POST", `/api/admin/appointments/${firstId()}/close`, { status: "inapto", note: "hemoglobina baixa" });
+
+  const byName = (await call("GET", "/api/admin/donors?q=joao%20avila")).data;
+  assert.equal(byName.length, 1);
+  assert.equal(byName[0].name, "João Ávila");
+  assert.equal(byName[0].phone, "11912345678");
+  assert.match(byName[0].situation, /volta em \d+ dias/); // doou hoje; intervalo de 90 dias (F)
+  assert.equal(byName[0].nextDonation, "2026-05-31");
+
+  const cpf = cpfFor(7);
+  const formatted = `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
+  const byCpf = (await call("GET", `/api/admin/donors?q=${encodeURIComponent(formatted)}`)).data;
+  assert.equal(byCpf.length, 1);
+  assert.equal(byCpf[0].cpf, cpf);
+  assert.equal((await call("GET", `/api/admin/donors?q=${cpf.slice(3, 9)}`)).data.length, 1);
+
+  const inapto = (await call("GET", "/api/admin/donors?q=maria")).data;
+  assert.equal(inapto[0].situation, "inapto na última triagem");
+  assert.match(inapto[0].lastNote, /hemoglobina/);
+  assert.deepEqual((await call("GET", "/api/admin/donors?q=zzzninguem")).data, []);
 });
