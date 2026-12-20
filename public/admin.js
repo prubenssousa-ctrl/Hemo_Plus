@@ -110,6 +110,62 @@ const checkField = (name, label) => h("label", { class: "check" }, h("input", { 
 
 // ---- Resumo ----
 
+function stockAlert(stock) {
+  const critical = stock.filter((row) => row.level === "critico");
+  const low = stock.filter((row) => row.level === "baixo");
+  if (!critical.length && !low.length) return [h("p", { class: "stock-ok" }, "Todos os tipos sanguíneos em nível estável.")];
+  const parts = [];
+  if (critical.length) parts.push(`Crítico: ${critical.map((r) => `${r.type} (${r.count})`).join(", ")}`);
+  if (low.length) parts.push(`Baixo: ${low.map((r) => `${r.type} (${r.count})`).join(", ")}`);
+  return [h("p", { class: "stock-alert", role: "alert" }, `⚠ Atenção ao estoque — ${parts.join(" · ")}. Considere convocar doadores desses tipos.`)];
+}
+
+function returnReminders(rows, today) {
+  if (!rows.length) return [h("p", { class: "hint" }, "Nenhum doador para chamar de volta nos próximos 7 dias.")];
+  const daysUntil = (date) => Math.round((Date.parse(date) - Date.parse(today)) / 86400000);
+  return [table(["Doador", "Tipo", "Última doação", "Pode doar", "Lembrete"], rows.map((row) => {
+    const days = daysUntil(row.nextDonation);
+    const when = days <= 0 ? h("strong", {}, "já pode doar") : `em ${days} ${days === 1 ? "dia" : "dias"}`;
+    const phone = String(row.phone ?? "").replace(/\D/g, "");
+    const message = encodeURIComponent(`Olá, ${row.name.split(" ")[0]}! Aqui é do banco de sangue. Você já pode doar de novo${row.bloodType ? ` — seu tipo ${row.bloodType} faz muita falta` : ""}. Que tal agendar sua próxima doação?`);
+    const action = phone
+      ? h("a", { href: `https://wa.me/55${phone}?text=${message}`, target: "_blank", rel: "noopener" }, "Chamar no WhatsApp")
+      : h("span", { class: "hint" }, "sem telefone");
+    return [row.name, row.bloodType ?? "—", formatDate(row.lastDonation), h("span", {}, formatDate(row.nextDonation), " · ", when), action];
+  }))];
+}
+
+function dailyReport(data) {
+  const r = data.dailyReport;
+  if (!r) return [];
+  const card = (value, label) => h("div", { class: "report-card" }, h("strong", {}, String(value)), h("span", {}, label));
+  const collected = r.collected.length
+    ? r.collected.map((row) => `${row.type}: ${row.n}`).join(" · ")
+    : "nenhuma bolsa coletada hoje";
+  const critical = data.stock.filter((row) => row.level === "critico").map((row) => `${row.type} (${row.count})`);
+  const text = [
+    `Relatório do dia — ${formatDate(r.date)}`,
+    `Agendados: ${r.scheduled} · Coletas realizadas: ${r.realizado} · Inaptos: ${r.inapto} · Faltas: ${r.faltou} · Cancelados: ${r.cancelado} · Pendentes: ${r.pendente}`,
+    `Bolsas coletadas: ${r.collectedTotal} (${collected})`,
+    ...(r.inaptos.length ? [`Inaptos: ${r.inaptos.map((i) => i.reason ? `${i.name} — ${i.reason}` : i.name).join("; ")}`] : []),
+    critical.length ? `Estoque crítico: ${critical.join(", ")}` : "Estoque sem tipo em nível crítico.",
+    `Doadores para chamar de volta: ${(data.returnReminders ?? []).length}`,
+  ].join("\n");
+  const copy = h("button", { type: "button", class: "copy-report", onclick: async () => {
+    try { await navigator.clipboard.writeText(text); toast("Relatório copiado. É só colar no WhatsApp ou e-mail."); }
+    catch { toast("Não consegui copiar automaticamente neste navegador."); }
+  } }, "Copiar relatório");
+  return [
+    h("div", { class: "report-grid" },
+      card(r.scheduled, "agendados hoje"), card(r.realizado, "coletas realizadas"),
+      card(r.inapto, "inaptos"), card(r.faltou, "faltas"),
+      card(r.cancelado, "cancelados"), card(r.pendente, "ainda pendentes")),
+    h("p", { class: "hint" }, `Bolsas coletadas hoje: ${r.collectedTotal} (${collected}).`),
+    ...(r.inaptos.length ? [h("p", { class: "hint" }, `Motivos de inaptidão: ${r.inaptos.map((i) => i.reason ? `${i.name} — ${i.reason}` : i.name).join("; ")}.`)] : []),
+    copy,
+  ];
+}
+
 async function summaryView() {
   const data = await api("/admin/dashboard");
   today = data.today;
@@ -125,8 +181,18 @@ async function summaryView() {
       item(data.inAnalysis, "bolsas em análise", "#estoque", { before: bagsWith("em_analise") }),
       item(data.expiring, "bolsas vencem em até 7 dias", "#estoque", { alert: true, before: bagsWith("disponivel") }),
       item(data.expired, "bolsas vencidas a descartar", "#estoque", { alert: true, before: bagsWith("") })),
-    h("h2", {}, "Bolsas disponíveis por tipo"),
-    table(["Tipo", "Bolsas", "Nível"], data.stock.map((row) => [h("strong", {}, row.type), String(row.count), badge(row.level, LEVELS[row.level])])),
+    h("h2", {}, "Estoque por tipo sanguíneo"),
+    ...stockAlert(data.stock),
+    h("div", { class: "stock-grid" }, data.stock.map((row) =>
+      h("a", { href: "#estoque", class: `stock-card ${row.level}`, onclick: () => Object.assign(filters, { status: "disponivel", type: row.type }) },
+        h("div", { class: "stock-head" }, h("strong", {}, row.type), badge(row.level, LEVELS[row.level])),
+        h("div", { class: "stock-count" }, String(row.count), h("span", {}, row.count === 1 ? " bolsa" : " bolsas")),
+        h("div", { class: "stock-bar" }, h("i", { style: `width:${Math.min(100, row.count * 5)}%` })),
+        h("small", {}, row.level === "critico" ? "Abaixo do mínimo: convocar doadores" : row.level === "baixo" ? "Reforçar a captação deste tipo" : "Nível confortável")))),
+    h("h2", {}, "Relatório do dia"),
+    ...dailyReport(data),
+    h("h2", {}, "Lembrete de retorno do doador"),
+    ...returnReminders(data.returnReminders ?? [], today),
   ];
 }
 
