@@ -1,3 +1,5 @@
+<p align="center"><img src="public/logo.png" alt="HemoPlus — Conectando doadores, salvando vidas" width="420" /></p>
+
 # 🩸 HemoPlus
 
 Sistema para bancos de sangue que reúne site institucional, pré-cadastro de doadores e painel administrativo com triagem, controle de bolsas, movimentação de estoque e auditoria.
