@@ -64,3 +64,29 @@ dialog .check input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
 .reason-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
 .reason-chip { border: 1px solid #f0c9c4; background: #fff5f3; color: var(--red-dark); border-radius: 999px; min-height: 30px; padding: 0 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
 .reason-chip:hover { border-color: var(--red-dark); }
+
+/* Estoque por tipo sanguíneo */
+.stock-alert { background: #fdecec; border: 1px solid #f3b8b8; color: #8c1d18; border-radius: 12px; padding: 14px 18px; font-weight: 600; }
+.stock-ok { background: #e8f6ec; border: 1px solid #b7e0c2; color: #14532d; border-radius: 12px; padding: 14px 18px; font-weight: 600; }
+.stock-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stock-card { background: white; border: 1px solid var(--line); border-top: 4px solid #22c55e; border-radius: 12px; padding: 16px; color: var(--ink); text-decoration: none; }
+.stock-card.baixo { border-top-color: #f59e0b; }
+.stock-card.critico { border-top-color: var(--red-dark, #b91c1c); background: #fff7f7; }
+.stock-head { display: flex; justify-content: space-between; align-items: center; }
+.stock-head strong { font: 800 24px "Manrope", sans-serif; }
+.stock-count { font: 800 30px "Manrope", sans-serif; margin: 6px 0 2px; }
+.stock-count span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.stock-bar { height: 8px; background: #f1e7e2; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+.stock-bar i { display: block; height: 100%; background: #22c55e; border-radius: 99px; }
+.stock-card.baixo .stock-bar i { background: #f59e0b; }
+.stock-card.critico .stock-bar i { background: #dc2626; }
+.stock-card small { color: var(--muted); }
+@media (max-width: 900px) { .stock-grid { grid-template-columns: 1fr 1fr; } }
+
+/* Relatório do dia */
+.report-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+.report-card { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.report-card strong { display: block; font: 800 28px "Manrope", sans-serif; }
+.report-card span { color: var(--muted); font-size: 13px; }
+.copy-report { margin-top: 6px; }
+@media (max-width: 900px) { .report-grid { grid-template-columns: 1fr 1fr 1fr; } }
