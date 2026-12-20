@@ -73,6 +73,10 @@ export function screeningProblem(sex, { weight, hemoglobin, volume }) {
   return null;
 }
 
+/** Minúsculas e sem acentos, para busca por nome tolerante ("joao" acha "João"). */
+export const normalizeText = (value) =>
+  String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 /** Data a partir da qual a pessoa pode doar de novo, pelo intervalo mínimo. */
 export function nextDonationDate(sex, lastDonation) {
   if (!lastDonation) return null;
