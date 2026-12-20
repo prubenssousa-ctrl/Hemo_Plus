@@ -73,6 +73,12 @@ export function screeningProblem(sex, { weight, hemoglobin, volume }) {
   return null;
 }
 
+/** Data a partir da qual a pessoa pode doar de novo, pelo intervalo mínimo. */
+export function nextDonationDate(sex, lastDonation) {
+  if (!lastDonation) return null;
+  return addDays(lastDonation, SEX_RULES[sex].intervalDays);
+}
+
 export function stockLevel(count) {
   if (count < STOCK_CRITICAL) return "critico";
   return count < STOCK_LOW ? "baixo" : "estavel";

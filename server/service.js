@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { transaction } from "./db.js";
 import {
   BAG_VALIDITY_DAYS, BLOOD_TYPES, BOOKING_WINDOW_DAYS, addDays, ageOn, eligibilityProblem,
-  formatDate, isCpf, isDate, screeningProblem, slotTimes, stockLevel,
+  formatDate, isCpf, isDate, nextDonationDate, screeningProblem, slotTimes, stockLevel,
 } from "./rules.js";
 
 export class AppError extends Error {
@@ -139,6 +139,47 @@ export function createService(db, clock = systemClock) {
 
   // ---- Painel da equipe ----
 
+  /** Doadores que já podem voltar (ou voltam em até 7 dias) e não têm agendamento futuro. */
+  function returnReminders() {
+    const today = clock().date;
+    const rows = db.prepare(`SELECT d.id, d.name, d.sex, d.blood_type AS bloodType,
+        (SELECT MAX(date) FROM donations x WHERE x.donor_id = d.id) AS lastDonation,
+        (SELECT phone FROM appointments a WHERE a.donor_id = d.id ORDER BY a.date DESC, a.id DESC LIMIT 1) AS phone
+      FROM donors d
+      WHERE EXISTS (SELECT 1 FROM donations x WHERE x.donor_id = d.id)
+        AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.donor_id = d.id AND a.status = 'agendado' AND a.date >= ?)
+      LIMIT 500`).all(today);
+    return rows
+      .map((row) => ({ ...row, nextDonation: nextDonationDate(row.sex, row.lastDonation) }))
+      .filter((row) => row.nextDonation <= addDays(today, 7))
+      .sort((a, b) => a.nextDonation.localeCompare(b.nextDonation))
+      .slice(0, 50);
+  }
+
+  /** Relatório do dia: movimento de hoje para fechar o expediente da equipe. */
+  function dailyReport() {
+    const today = clock().date;
+    const byStatus = Object.fromEntries(db.prepare(
+      "SELECT status, COUNT(*) AS n FROM appointments WHERE date = ? GROUP BY status").all(today)
+      .map((row) => [row.status, row.n]));
+    const inaptos = db.prepare(`SELECT d.name, a.note FROM appointments a JOIN donors d ON d.id = a.donor_id
+      WHERE a.date = ? AND a.status = 'inapto' ORDER BY d.name`).all(today);
+    const collected = db.prepare(`SELECT b.blood_type AS type, COUNT(*) AS n FROM bags b
+      JOIN donations x ON x.id = b.donation_id WHERE x.date = ? GROUP BY b.blood_type`).all(today);
+    return {
+      date: today,
+      scheduled: Object.values(byStatus).reduce((sum, n) => sum + n, 0),
+      realizado: byStatus.realizado ?? 0,
+      inapto: byStatus.inapto ?? 0,
+      faltou: byStatus.faltou ?? 0,
+      cancelado: byStatus.cancelado ?? 0,
+      pendente: byStatus.agendado ?? 0,
+      inaptos: inaptos.map((row) => ({ name: row.name, reason: row.note ?? "" })),
+      collected,
+      collectedTotal: collected.reduce((sum, row) => sum + row.n, 0),
+    };
+  }
+
   function dashboard() {
     const today = clock().date;
     const count = (sql, ...params) => db.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).get(...params).n;
@@ -151,6 +192,8 @@ export function createService(db, clock = systemClock) {
       expiring: count("bags WHERE status = 'disponivel' AND expires_on BETWEEN ? AND ?", today, addDays(today, 7)),
       expired: count("bags WHERE status IN ('disponivel','em_analise') AND expires_on < ?", today),
       stock: stock(),
+      returnReminders: returnReminders(),
+      dailyReport: dailyReport(),
     };
   }
 
