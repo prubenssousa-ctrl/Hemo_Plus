@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { transaction } from "./db.js";
 import {
   BAG_VALIDITY_DAYS, BLOOD_TYPES, BOOKING_WINDOW_DAYS, addDays, ageOn, eligibilityProblem,
-  formatDate, isCpf, isDate, nextDonationDate, screeningProblem, slotTimes, stockLevel,
+  formatDate, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes, stockLevel,
 } from "./rules.js";
 
 export class AppError extends Error {
@@ -268,15 +268,34 @@ export function createService(db, clock = systemClock) {
     });
   }
 
+  /** Busca rápida de doador por nome (sem acento/caixa) ou CPF (com ou sem pontuação). */
   function donors({ q }) {
-    const term = text(q, 80);
+    const term = normalizeText(text(q, 80));
     const number = digits(q);
-    const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
-    return db.prepare(`SELECT d.id, d.name, d.cpf, d.birth_date AS birthDate, d.sex, d.blood_type AS bloodType,
+    const today = clock().date;
+    const rows = db.prepare(`SELECT d.id, d.name, d.cpf, d.birth_date AS birthDate, d.sex, d.blood_type AS bloodType,
         (SELECT COUNT(*) FROM donations x WHERE x.donor_id = d.id) AS donations,
-        (SELECT MAX(date) FROM donations x WHERE x.donor_id = d.id) AS lastDonation
-      FROM donors d WHERE d.name LIKE ? ESCAPE '\\' OR (? <> '' AND d.cpf LIKE ? || '%')
-      ORDER BY d.name COLLATE NOCASE LIMIT 100`).all(like, number, number);
+        (SELECT MAX(date) FROM donations x WHERE x.donor_id = d.id) AS lastDonation,
+        (SELECT phone FROM appointments a WHERE a.donor_id = d.id ORDER BY a.date DESC, a.id DESC LIMIT 1) AS phone,
+        (SELECT status FROM appointments a WHERE a.donor_id = d.id ORDER BY a.date DESC, a.id DESC LIMIT 1) AS lastStatus,
+        (SELECT date FROM appointments a WHERE a.donor_id = d.id ORDER BY a.date DESC, a.id DESC LIMIT 1) AS lastStatusDate,
+        (SELECT note FROM appointments a WHERE a.donor_id = d.id ORDER BY a.date DESC, a.id DESC LIMIT 1) AS lastNote
+      FROM donors d ORDER BY d.name COLLATE NOCASE LIMIT 1000`).all();
+    return rows
+      .filter((row) => !term || normalizeText(row.name).includes(term)
+        || (number && row.cpf.includes(number)))
+      .slice(0, 100)
+      .map((row) => {
+        const nextDonation = nextDonationDate(row.sex, row.lastDonation);
+        let situation = "pode doar";
+        if (row.lastStatus === "inapto" && (!row.lastDonation || row.lastStatusDate >= row.lastDonation)) {
+          situation = "inapto na última triagem";
+        } else if (nextDonation && nextDonation > today) {
+          const days = Math.round((Date.parse(nextDonation) - Date.parse(today)) / 86400000);
+          situation = `volta em ${days} ${days === 1 ? "dia" : "dias"}`;
+        }
+        return { ...row, nextDonation, situation };
+      });
   }
 
   function donor(id) {

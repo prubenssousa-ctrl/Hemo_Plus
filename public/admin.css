@@ -90,3 +90,11 @@ dialog .check input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
 .report-card span { color: var(--muted); font-size: 13px; }
 .copy-report { margin-top: 6px; }
 @media (max-width: 900px) { .report-grid { grid-template-columns: 1fr 1fr 1fr; } }
+
+/* Busca rápida de doador */
+.donor-search { margin-bottom: 22px; }
+.donor-search label { color: #5d575f; font-size: 13px; font-weight: 700; display: block; }
+.donor-search input[type="search"] { display: block; width: min(460px, 100%); height: 46px; margin-top: 6px; border: 1px solid #ddd3ce; border-radius: 10px; padding: 0 14px; background: white; color: var(--ink); font-size: 15px; }
+.donor-search input[type="search"]:focus { outline: 2px solid var(--red-dark, #b91c1c); outline-offset: 1px; }
+.search-results:not(:empty) { margin-top: 12px; }
+@media (max-width: 680px) { .donor-search input[type="search"] { width: 100%; } }

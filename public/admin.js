@@ -108,6 +108,39 @@ function inaptoField() {
 }
 const checkField = (name, label) => h("label", { class: "check" }, h("input", { type: "checkbox", name, required: true }), h("span", {}, label));
 
+// ---- Busca rápida de doador ----
+
+/** Campo de busca por nome ou CPF com resultados em tempo real; usado no Resumo e em Doadores. */
+function donorSearch({ autofocus = false } = {}) {
+  const results = h("div", { class: "search-results", "aria-live": "polite" });
+  let searchId = 0;
+  const search = async () => {
+    const id = ++searchId;
+    const q = input.value.trim();
+    if (!q) { results.replaceChildren(); return; }
+    const rows = await api(`/admin/donors?${new URLSearchParams({ q })}`);
+    if (id !== searchId) return;
+    results.replaceChildren(table(["Doador", "Tipo", "Telefone", "Situação"], rows.map((row) => [
+      [h("button", { type: "button", class: "link-button", onclick: () => guard(() => donorDialog(row.id)) }, row.name),
+        h("small", {}, `CPF ${formatCpf(row.cpf)}`)],
+      row.bloodType ?? "—",
+      row.phone ? formatPhone(row.phone) : "—",
+      [h("strong", {}, row.situation ?? "pode doar"),
+        row.situation === "inapto na última triagem" && row.lastNote && h("small", {}, row.lastNote),
+        row.situation?.startsWith("volta") && row.nextDonation && h("small", {}, `a partir de ${formatDate(row.nextDonation)}`)],
+    ]), `Nenhum doador encontrado para “${q}”. Confira o nome ou o CPF e tente de novo.`));
+  };
+  let timer;
+  const input = h("input", {
+    type: "search", value: "", placeholder: "Nome ou CPF do doador", autocomplete: "off",
+    "aria-label": "Buscar doador por nome ou CPF",
+    oninput: () => { clearTimeout(timer); timer = setTimeout(() => guard(search), 200); },
+  });
+  if (autofocus) setTimeout(() => input.focus(), 0);
+  return h("div", { class: "donor-search" },
+    h("label", {}, "Busca rápida de doador", input), results);
+}
+
 // ---- Resumo ----
 
 function stockAlert(stock) {
@@ -174,6 +207,7 @@ async function summaryView() {
   const bagsWith = (status) => () => Object.assign(filters, { status, type: "" });
   return [
     h("h1", {}, "Resumo"),
+    donorSearch(),
     h("div", { class: "summary" },
       item(data.todayAppointments, "agendamentos hoje", "#agenda", { before: () => Object.assign(filters, { pending: false, date: today }) }),
       item(data.overdue, "agendamentos passados sem desfecho", "#agenda", { alert: true, before: () => { filters.pending = true; } }),
@@ -297,13 +331,15 @@ async function donorsView() {
     const id = ++searchId;
     const rows = await api(`/admin/donors?${new URLSearchParams({ q: filters.q })}`);
     if (id !== searchId) return;
-    results.replaceChildren(table(["Nome", "CPF", "Tipo", "Coletas", "Última coleta"], rows.map((row) => [
+    results.replaceChildren(table(["Nome", "CPF", "Tipo", "Telefone", "Situação", "Coletas", "Última coleta"], rows.map((row) => [
       h("button", { type: "button", class: "link-button", onclick: () => guard(() => donorDialog(row.id)) }, row.name),
-      formatCpf(row.cpf), row.bloodType ?? "—", String(row.donations), formatDate(row.lastDonation),
-    ]), filters.q ? "Nenhum doador encontrado." : "Os doadores aparecem aqui após o primeiro agendamento."));
+      formatCpf(row.cpf), row.bloodType ?? "—", row.phone ? formatPhone(row.phone) : "—",
+      row.situation ?? "pode doar", String(row.donations), formatDate(row.lastDonation),
+    ]), filters.q ? `Nenhum doador encontrado para “${filters.q}”. Confira o nome ou o CPF e tente de novo.`
+      : "Os doadores aparecem aqui após o primeiro agendamento."));
   };
   let timer;
-  const input = h("input", { type: "search", value: filters.q, placeholder: "Nome ou CPF", oninput: () => {
+  const input = h("input", { type: "search", value: filters.q, placeholder: "Nome ou CPF do doador", autocomplete: "off", oninput: () => {
     filters.q = input.value;
     clearTimeout(timer);
     timer = setTimeout(() => guard(search), 250);

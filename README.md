@@ -20,6 +20,7 @@ Teste o HemoPlus direto no celular ou no computador, sem instalar nada — site 
 - **Site institucional** do banco de sangue
 - **Pré-cadastro de doadores** pelo site
 - **Painel administrativo** (`/admin`) com:
+  - Busca rápida de doador por nome ou CPF, com tipo, telefone e situação
   - Triagem de doadores
   - Controle de bolsas de sangue
   - Movimentação de estoque
