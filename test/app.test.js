@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../server/app.js";
 import { saveUser } from "../server/auth.js";
 import { openDb } from "../server/db.js";
-import { ageOn, eligibilityProblem, isCpf, isDate, screeningProblem, slotTimes } from "../server/rules.js";
+import { ageOn, eligibilityProblem, isCpf, isDate, nextDonationDate, screeningProblem, slotTimes } from "../server/rules.js";
 
 // 2026-03-02 é segunda-feira.
 let now;
@@ -174,4 +174,32 @@ test("segurança: painel fechado, origem, arquivos e limite de login", async () 
   let last;
   for (let i = 0; i < 11; i++) last = await post("/api/login", { username: "admin", password: "errada" });
   assert.equal(last.status, 429);
+});
+
+test("lembrete de retorno: intervalo por sexo e lista no painel", async () => {
+  assert.equal(nextDonationDate("M", "2026-01-01"), "2026-03-02");
+  assert.equal(nextDonationDate("F", "2026-01-01"), "2026-04-01");
+  assert.equal(nextDonationDate("M", null), null);
+  await call("POST", "/api/appointments", person(1));
+  await call("POST", `/api/admin/appointments/${firstId()}/donation`, screening);
+  let dash = await call("GET", "/api/admin/dashboard");
+  assert.equal(dash.data.returnReminders.length, 0);
+  now = { date: "2026-05-25", time: "07:00" };
+  dash = await call("GET", "/api/admin/dashboard");
+  assert.equal(dash.data.returnReminders.length, 1);
+  assert.equal(dash.data.returnReminders[0].nextDonation, "2026-05-31");
+});
+
+test("relatório do dia resume agendamentos, coletas e inaptos", async () => {
+  await call("POST", "/api/appointments", person(1));
+  await call("POST", `/api/admin/appointments/${firstId()}/donation`, screening);
+  await call("POST", "/api/appointments", person(2, { time: "10:00" }));
+  await call("POST", `/api/admin/appointments/${firstId()}/close`, { status: "inapto", note: "hemoglobina baixa" });
+  const dash = await call("GET", "/api/admin/dashboard");
+  const r = dash.data.dailyReport;
+  assert.equal(r.scheduled, 2);
+  assert.equal(r.realizado, 1);
+  assert.equal(r.inapto, 1);
+  assert.equal(r.collectedTotal, 1);
+  assert.match(r.inaptos[0].reason, /hemoglobina/);
 });
