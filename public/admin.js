@@ -168,6 +168,35 @@ function returnReminders(rows, today) {
   }))];
 }
 
+const EXPIRY_LABEL = { vencida: "Vencida — descartar", critica: "Crítica", atencao: "Atenção" };
+const expiryWhen = (row) => row.daysLeft < 0
+  ? `venceu há ${-row.daysLeft} ${row.daysLeft === -1 ? "dia" : "dias"}`
+  : row.daysLeft === 0 ? "vence hoje"
+  : `vence em ${row.daysLeft} ${row.daysLeft === 1 ? "dia" : "dias"}`;
+
+/** Alerta de validade (HEMO-5): bolsas vencidas ou vencendo em até 7 dias. */
+function expiryAlert(rows) {
+  if (!rows.length) return [h("p", { class: "stock-ok" }, "Nenhuma bolsa vencida ou vencendo nos próximos 7 dias.")];
+  const expired = rows.filter((row) => row.urgency === "vencida").length;
+  const soon = rows.length - expired;
+  const parts = [];
+  if (expired) parts.push(`${expired} vencida${expired === 1 ? "" : "s"} para descartar`);
+  if (soon) parts.push(`${soon} vencendo em até 7 dias — priorize a saída dessas bolsas`);
+  return [
+    h("p", { class: "stock-alert", role: "alert" }, `⚠ Validade das bolsas: ${parts.join(" · ")}.`),
+    table(["Bolsa", "Tipo", "Validade", "Situação", "Estoque"], rows.map((row) => [
+      [h("strong", {}, bagCode(row.id)), h("small", {}, row.unit)],
+      row.bloodType ?? "em análise",
+      [formatDate(row.expiresOn), h("small", {}, expiryWhen(row))],
+      [badge(row.urgency, EXPIRY_LABEL[row.urgency]), h("small", {}, STATUS[row.status])],
+      h("a", {
+        href: "#estoque", class: "expiry-link",
+        onclick: () => Object.assign(filters, { status: row.status, type: row.bloodType ?? "" }),
+      }, "Ver no estoque"),
+    ])),
+  ];
+}
+
 function dailyReport(data) {
   const r = data.dailyReport;
   if (!r) return [];
@@ -182,6 +211,7 @@ function dailyReport(data) {
     `Bolsas coletadas: ${r.collectedTotal} (${collected})`,
     ...(r.inaptos.length ? [`Inaptos: ${r.inaptos.map((i) => i.reason ? `${i.name} — ${i.reason}` : i.name).join("; ")}`] : []),
     critical.length ? `Estoque crítico: ${critical.join(", ")}` : "Estoque sem tipo em nível crítico.",
+    `Bolsas vencidas ou vencendo em até 7 dias: ${(data.expiringBags ?? []).length}`,
     `Doadores para chamar de volta: ${(data.returnReminders ?? []).length}`,
   ].join("\n");
   const copy = h("button", { type: "button", class: "copy-report", onclick: async () => {
@@ -223,6 +253,8 @@ async function summaryView() {
         h("div", { class: "stock-count" }, String(row.count), h("span", {}, row.count === 1 ? " bolsa" : " bolsas")),
         h("div", { class: "stock-bar" }, h("i", { style: `width:${Math.min(100, row.count * 5)}%` })),
         h("small", {}, row.level === "critico" ? "Abaixo do mínimo: convocar doadores" : row.level === "baixo" ? "Reforçar a captação deste tipo" : "Nível confortável")))),
+    h("h2", {}, "Alerta de validade das bolsas"),
+    ...expiryAlert(data.expiringBags ?? []),
     h("h2", {}, "Relatório do dia"),
     ...dailyReport(data),
     h("h2", {}, "Lembrete de retorno do doador"),
@@ -384,8 +416,11 @@ async function stockView() {
   const select = (label, key, options) => h("label", {}, label, h("select", {
     onchange: (event) => { filters[key] = event.target.value; render(); },
   }, options.map(([value, name]) => option(value, name, filters[key]))));
+  const alertCount = rows.filter((bag) => bag.expiry && (bag.status === "disponivel" || bag.status === "em_analise")).length;
   return [
     h("h1", {}, "Estoque de bolsas"),
+    alertCount > 0 && h("p", { class: "stock-alert", role: "alert" },
+      `⚠ ${alertCount} bolsa${alertCount === 1 ? "" : "s"} vencida${alertCount === 1 ? "" : "s"} ou vencendo em até 7 dias nesta lista — veja a coluna Validade.`),
     h("div", { class: "filters" },
       select("Situação", "status", [["", "Todas"], ...["em_analise", "disponivel", "utilizada", "descartada"].map((s) => [s, STATUS[s]])]),
       select("Tipo", "type", [["", "Todos"], ...TYPES.map((type) => [type, type])])),
@@ -393,7 +428,11 @@ async function stockView() {
       const active = bag.status === "em_analise" || bag.status === "disponivel";
       return [
         [h("strong", {}, bagCode(bag.id)), h("small", {}, bag.unit)], bag.bloodType ?? "—", `${bag.volume} mL`,
-        formatDate(bag.collectedOn), formatDate(bag.expiresOn),
+        formatDate(bag.collectedOn),
+        active && bag.expiry
+          ? [h("strong", { class: `expiry-${bag.expiry.urgency}` }, formatDate(bag.expiresOn)),
+             badge(bag.expiry.urgency, `${EXPIRY_LABEL[bag.expiry.urgency]} · ${expiryWhen(bag.expiry)}`)]
+          : formatDate(bag.expiresOn),
         [active && bag.expired ? badge("vencida", "Vencida") : badge(bag.status), bag.note && h("small", {}, bag.note)],
         !active ? "—" : h("div", { class: "actions" },
           !bag.expired && (bag.status === "em_analise"

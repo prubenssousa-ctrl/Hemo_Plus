@@ -98,3 +98,10 @@ dialog .check input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
 .donor-search input[type="search"]:focus { outline: 2px solid var(--red-dark, #b91c1c); outline-offset: 1px; }
 .search-results:not(:empty) { margin-top: 12px; }
 @media (max-width: 680px) { .donor-search input[type="search"] { width: 100%; } }
+
+/* Alerta de validade das bolsas (HEMO-5) */
+.badge-critica { background: #ffe1dc; color: #a51522; }
+.badge-atencao { background: #fdeecb; color: #7a4d00; }
+.expiry-vencida, .expiry-critica { color: #a51522; }
+.expiry-atencao { color: #7a4d00; }
+.expiry-link { color: var(--red-dark, #b91c1c); font-weight: 700; }
