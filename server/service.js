@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { transaction } from "./db.js";
 import {
-  BAG_VALIDITY_DAYS, BLOOD_TYPES, BOOKING_WINDOW_DAYS, addDays, ageOn, eligibilityProblem,
+  BAG_VALIDITY_DAYS, BLOOD_TYPES, BOOKING_WINDOW_DAYS, EXPIRY_ALERT_DAYS, addDays, ageOn, bagExpiryAlert, eligibilityProblem,
   formatDate, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes, stockLevel,
 } from "./rules.js";
 
@@ -180,6 +180,18 @@ export function createService(db, clock = systemClock) {
     };
   }
 
+  /** Bolsas ativas vencidas ou vencendo em até 7 dias, da mais urgente para a menos (HEMO-5). */
+  function expiringBags() {
+    const today = clock().date;
+    return db.prepare(`SELECT b.id, b.blood_type AS bloodType, b.volume, b.expires_on AS expiresOn, b.status,
+        u.name AS unit
+      FROM bags b JOIN units u ON u.id = b.unit_id
+      WHERE b.status IN ('disponivel', 'em_analise') AND b.expires_on <= ?
+      ORDER BY b.expires_on, b.id LIMIT 100`).all(addDays(today, EXPIRY_ALERT_DAYS))
+      .map((row) => ({ ...row, ...bagExpiryAlert(row.expiresOn, today) }))
+      .filter((row) => row.urgency);
+  }
+
   function dashboard() {
     const today = clock().date;
     const count = (sql, ...params) => db.prepare(`SELECT COUNT(*) AS n FROM ${sql}`).get(...params).n;
@@ -192,6 +204,7 @@ export function createService(db, clock = systemClock) {
       expiring: count("bags WHERE status = 'disponivel' AND expires_on BETWEEN ? AND ?", today, addDays(today, 7)),
       expired: count("bags WHERE status IN ('disponivel','em_analise') AND expires_on < ?", today),
       stock: stock(),
+      expiringBags: expiringBags(),
       returnReminders: returnReminders(),
       dailyReport: dailyReport(),
     };
@@ -326,7 +339,7 @@ export function createService(db, clock = systemClock) {
       FROM bags b JOIN donations x ON x.id = b.donation_id JOIN donors d ON d.id = x.donor_id
       JOIN units u ON u.id = b.unit_id
       WHERE ${where.join(" AND ")} ORDER BY b.expires_on, b.id LIMIT 500`).all(...params)
-      .map((row) => ({ ...row, expired: row.expiresOn < today }));
+      .map((row) => ({ ...row, expired: row.expiresOn < today, expiry: bagExpiryAlert(row.expiresOn, today) }));
   }
 
   function moveBag(userId, id, input) {
