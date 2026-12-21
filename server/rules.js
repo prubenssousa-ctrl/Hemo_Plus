@@ -4,6 +4,8 @@ export const BAG_VALIDITY_DAYS = 35;
 export const STOCK_CRITICAL = 5;
 export const STOCK_LOW = 10;
 export const BOOKING_WINDOW_DAYS = 90;
+export const EXPIRY_ALERT_DAYS = 7;
+export const EXPIRY_CRITICAL_DAYS = 2;
 
 const SEX_RULES = {
   M: { intervalDays: 60, maxPerYear: 4, minHemoglobin: 13, mlPerKg: 9 },
@@ -86,6 +88,19 @@ export function nextDonationDate(sex, lastDonation) {
 export function stockLevel(count) {
   if (count < STOCK_CRITICAL) return "critico";
   return count < STOCK_LOW ? "baixo" : "estavel";
+}
+
+/**
+ * Alerta de validade de uma bolsa (HEMO-5): vencida, crítica (vence em até
+ * 2 dias, incluindo hoje) ou atenção (vence em até 7 dias). Fora da janela,
+ * retorna null. daysLeft é negativo quando já venceu.
+ */
+export function bagExpiryAlert(expiresOn, today) {
+  const daysLeft = Math.round((Date.parse(expiresOn) - Date.parse(today)) / 86400000);
+  if (daysLeft < 0) return { daysLeft, urgency: "vencida" };
+  if (daysLeft <= EXPIRY_CRITICAL_DAYS) return { daysLeft, urgency: "critica" };
+  if (daysLeft <= EXPIRY_ALERT_DAYS) return { daysLeft, urgency: "atencao" };
+  return null;
 }
 
 const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
