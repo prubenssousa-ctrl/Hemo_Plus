@@ -268,3 +268,28 @@ test("alerta de validade: janela de 7 dias, urgências e lista no painel (HEMO-5
   assert.equal(bags.find((b) => b.id === bagIds[1]).expiry.urgency, "atencao");
   assert.equal(bags.find((b) => b.id === bagIds[2]).expiry, null);
 });
+
+test("PWA: manifest, service worker sem cache de API e ícones (HEMO-6)", async () => {
+  const manifestRes = await fetch(`${base}/manifest.webmanifest`);
+  assert.equal(manifestRes.status, 200);
+  assert.match(manifestRes.headers.get("content-type"), /manifest/);
+  const manifest = await manifestRes.json();
+  assert.equal(manifest.short_name, "HemoPlus");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512"));
+  assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"));
+
+  const sw = await (await fetch(`${base}/sw.js`)).text();
+  assert.match(sw, /startsWith\("\/api\/"\)/); // API fora do cache
+  assert.match(sw, /hemoplus-v1/);
+
+  for (const path of ["/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png", "/pwa.js"]) {
+    assert.equal((await fetch(base + path)).status, 200, path);
+  }
+  for (const path of ["/", "/admin"]) {
+    const html = await (await fetch(base + path)).text();
+    assert.match(html, /rel="manifest"/, path);
+    assert.match(html, /name="theme-color"/, path);
+    assert.match(html, /pwa\.js/, path);
+  }
+});

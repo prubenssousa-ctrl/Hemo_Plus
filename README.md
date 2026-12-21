@@ -29,6 +29,7 @@ Teste o HemoPlus direto no celular ou no computador, sem instalar nada — site 
   - Controle de bolsas de sangue
   - Movimentação de estoque
   - Auditoria das operações
+- **PWA instalável** no celular e no computador (manifest + service worker; dados da API nunca vão para o cache)
 - **Regras de triagem e estoque** centralizadas em `server/rules.js`
 - **Banco SQLite** criado automaticamente, sem dependências externas
 
@@ -59,6 +60,15 @@ Na primeira execução, o terminal mostra uma única vez a senha do usuário `ad
 | `npm run dev` | Inicia e reinicia a cada alteração no servidor |
 | `npm test` | Roda os testes |
 | `npm run user -- maria "Maria Silva"` | Cria um usuário do painel ou redefine a senha dele |
+
+## 📱 Instalar como app (PWA)
+
+Com o HemoPlus rodando (de preferência publicado com HTTPS), abra o site no celular:
+
+- **Android (Chrome):** toque no botão **Instalar app** que aparece na tela, ou no menu ⋮ → **Instalar aplicativo** / **Adicionar à tela inicial**.
+- **iPhone (Safari):** toque em **Compartilhar** → **Adicionar à Tela de Início**.
+
+O ícone do HemoPlus entra na tela inicial e o app abre em tela cheia, sem barra do navegador. A casca do app fica em cache para abrir rápido; agendamentos, painel e demais dados continuam vindo do servidor (nada de dado de saúde em cache).
 
 ## 🧪 Testes
 
