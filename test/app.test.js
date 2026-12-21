@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../server/app.js";
 import { saveUser } from "../server/auth.js";
 import { openDb } from "../server/db.js";
-import { ageOn, eligibilityProblem, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes } from "../server/rules.js";
+import { ageOn, bagExpiryAlert, eligibilityProblem, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes } from "../server/rules.js";
 
 // 2026-03-02 é segunda-feira.
 let now;
@@ -229,4 +229,42 @@ test("busca rápida de doador por nome sem acento e por CPF pontuado", async () 
   assert.equal(inapto[0].situation, "inapto na última triagem");
   assert.match(inapto[0].lastNote, /hemoglobina/);
   assert.deepEqual((await call("GET", "/api/admin/donors?q=zzzninguem")).data, []);
+});
+
+test("alerta de validade: janela de 7 dias, urgências e lista no painel (HEMO-5)", async () => {
+  assert.deepEqual(bagExpiryAlert("2026-03-01", "2026-03-02"), { daysLeft: -1, urgency: "vencida" });
+  assert.deepEqual(bagExpiryAlert("2026-03-02", "2026-03-02"), { daysLeft: 0, urgency: "critica" });
+  assert.deepEqual(bagExpiryAlert("2026-03-04", "2026-03-02"), { daysLeft: 2, urgency: "critica" });
+  assert.deepEqual(bagExpiryAlert("2026-03-09", "2026-03-02"), { daysLeft: 7, urgency: "atencao" });
+  assert.equal(bagExpiryAlert("2026-03-10", "2026-03-02"), null);
+
+  // Três coletas hoje; depois ajustamos validade/situação direto no banco.
+  const bagIds = [];
+  for (const [seed, time] of [[11, "08:00"], [12, "09:00"], [13, "10:00"]]) {
+    await call("POST", "/api/appointments", person(seed, { time }));
+    const { data } = await call("POST", `/api/admin/appointments/${firstId()}/donation`, screening);
+    bagIds.push(data.bagId);
+  }
+  const set = (id, status, type, expires) =>
+    db.prepare("UPDATE bags SET status = ?, blood_type = ?, expires_on = ? WHERE id = ?").run(status, type, expires, id);
+  set(bagIds[0], "disponivel", "O-", "2026-03-01"); // vencida ontem
+  set(bagIds[1], "disponivel", "A+", "2026-03-05"); // vence em 3 dias
+  set(bagIds[2], "disponivel", "B+", "2026-03-20"); // fora da janela
+
+  const dash = (await call("GET", "/api/admin/dashboard")).data;
+  assert.equal(dash.expiringBags.length, 2);
+  assert.equal(dash.expiringBags[0].id, bagIds[0]);
+  assert.equal(dash.expiringBags[0].urgency, "vencida");
+  assert.equal(dash.expiringBags[0].bloodType, "O-");
+  assert.equal(dash.expiringBags[1].daysLeft, 3);
+  assert.equal(dash.expiringBags[1].urgency, "atencao");
+
+  // Bolsa utilizada não entra no alerta, mesmo vencida.
+  set(bagIds[0], "utilizada", "O-", "2026-03-01");
+  assert.equal((await call("GET", "/api/admin/dashboard")).data.expiringBags.length, 1);
+
+  // A lista de estoque também carrega a urgência para o destaque visual.
+  const bags = (await call("GET", "/api/admin/bags?status=disponivel")).data;
+  assert.equal(bags.find((b) => b.id === bagIds[1]).expiry.urgency, "atencao");
+  assert.equal(bags.find((b) => b.id === bagIds[2]).expiry, null);
 });
