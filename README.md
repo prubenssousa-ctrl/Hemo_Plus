@@ -21,6 +21,10 @@ Teste o HemoPlus direto no celular ou no computador, sem instalar nada — site 
 - **Pré-cadastro de doadores** pelo site
 - **Painel administrativo** (`/admin`) com:
   - Busca rápida de doador por nome ou CPF, com tipo, telefone e situação
+  - Estoque por tipo sanguíneo com alerta crítico/baixo/estável
+  - Alerta de bolsas vencidas ou vencendo em até 7 dias, com urgência e atalho para o estoque
+  - Lembrete de retorno do doador (60/90 dias) com botão de WhatsApp
+  - Relatório do dia com botão de copiar
   - Triagem de doadores
   - Controle de bolsas de sangue
   - Movimentação de estoque
@@ -87,7 +91,7 @@ Hemo_Plus/
 - Homens: intervalo de 60 dias e até 4 doações em 12 meses. Mulheres: 90 dias e até 3.
 - Peso mínimo de 50 kg; hemoglobina mínima de 13,0 g/dL (homens) e 12,5 g/dL (mulheres).
 - Volume de 400 a 500 mL, limitado a 9 mL/kg (homens) e 8 mL/kg (mulheres).
-- Bolsa válida por 35 dias. Estoque crítico abaixo de 5 bolsas do tipo e baixo abaixo de 10.
+- Bolsa válida por 35 dias, com alerta no painel quando vence em até 7 dias (crítico até 2 dias). Estoque crítico abaixo de 5 bolsas do tipo e baixo abaixo de 10.
 
 Ficam em `server/rules.js`. O responsável técnico do serviço deve conferi-las com a norma vigente. O sistema não substitui a triagem clínica nem separa hemocomponentes.
 
