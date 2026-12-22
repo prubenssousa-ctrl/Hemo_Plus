@@ -15,6 +15,28 @@ Teste o HemoPlus direto no celular ou no computador, sem instalar nada — site 
 
 **[Abrir a demo do HemoPlus](https://muse.ai/s/hemoplus-demo-publica-cxq79xlxwxmxvhxqa/-Cj5edv9APb3eNIZL7D5eV6LEor2uMmXsZpn2V81FwY)**
 
+## 🖼️ Telas do sistema
+
+Capturas do sistema rodando localmente, somente com dados fictícios de demonstração.
+
+### Site do doador
+
+![Site do doador do HemoPlus](docs/screenshots/01-site-do-doador.png)
+
+### Painel da equipe — Resumo
+
+Estoque por tipo sanguíneo, alerta de validade das bolsas, relatório do dia e lembrete de retorno do doador.
+
+![Resumo do painel da equipe](docs/screenshots/02-painel-resumo.png)
+
+### Busca rápida de doador
+
+![Busca rápida de doador por nome](docs/screenshots/03-busca-rapida-e-retornos.png)
+
+### Estoque de bolsas
+
+![Estoque de bolsas com alerta de validade](docs/screenshots/04-estoque-de-bolsas.png)
+
 ## ✨ Funcionalidades
 
 - **Site institucional** do banco de sangue
@@ -80,9 +102,12 @@ npm test
 
 ```text
 Hemo_Plus/
+├── docs/
+│   └── screenshots/  # Capturas das telas do sistema
 ├── public/       # Site e arquivos públicos
 ├── server/       # Servidor e regras de negócio (rules.js)
 ├── test/         # Testes automatizados
+├── LICENSE
 ├── package.json
 └── README.md
 ```
@@ -133,4 +158,4 @@ As unidades, os horários e a capacidade ficam na tabela `units`. As três unida
 
 ## 📄 Licença
 
-Este projeto ainda não possui uma licença definida. Todos os direitos reservados ao autor.
+Este projeto está licenciado sob a [Licença MIT](LICENSE).
