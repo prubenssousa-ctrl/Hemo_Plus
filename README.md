@@ -142,6 +142,15 @@ Ficam em `server/rules.js`. O responsável técnico do serviço deve conferi-las
 
 As unidades, os horários e a capacidade ficam na tabela `units`. As três unidades iniciais são exemplos.
 
+## 🔒 Segurança
+
+- Senhas da equipe armazenadas com scrypt e salt aleatório, nunca em texto puro.
+- Sessões de 8 horas com token aleatório; no banco fica apenas o hash SHA-256 do token.
+- Cookie de sessão HttpOnly e SameSite=Strict (Secure em produção, com `COOKIE_SECURE=1`).
+- Limite de tentativas de login por IP e rotas administrativas privadas por padrão.
+- Auditoria das operações do painel: usuário, ação e registro afetado.
+- A redefinição de senha encerra as sessões ativas do usuário.
+
 ## Antes de usar com dados reais
 
 - Publique com HTTPS e `COOKIE_SECURE=1`. Atrás de um proxy reverso, o limite de tentativas passa a contar o IP do proxy; configure o limite nele.
@@ -154,7 +163,7 @@ As unidades, os horários e a capacidade ficam na tabela `units`. As três unida
 
 - GitHub: [@prubenssousa-ctrl](https://github.com/prubenssousa-ctrl)
 - Instagram: [@pedrubem](https://www.instagram.com/pedrubem)
-- LinkedIn: [Pedro Rubem de Sousa Oliveira](https://www.linkedin.com/in/pedro-rubem-de-sousa-oliveira-325272412)
+- LinkedIn: [Pedro Rubem de Sousa Oliveira](https://www.linkedin.com/in/pedro-rubem-dev)
 
 ## 📄 Licença
 
