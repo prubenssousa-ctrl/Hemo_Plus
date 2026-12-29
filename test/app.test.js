@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../server/app.js";
 import { saveUser } from "../server/auth.js";
-import { openDb } from "../server/db.js";
+import { openDb } from "../server/db.js"; import { buildNotifications } from "../server/notifications.js";
 import { ageOn, bagExpiryAlert, eligibilityProblem, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes } from "../server/rules.js";
 
 // 2026-03-02 é segunda-feira.
@@ -292,4 +292,24 @@ test("PWA: manifest, service worker sem cache de API e ícones (HEMO-6)", async 
     assert.match(html, /name="theme-color"/, path);
     assert.match(html, /pwa\.js/, path);
   }
+});
+
+
+test("notificações automáticas: retorno e bolsa vencendo viram avisos (HEMO-9)", async () => {
+  const data = buildNotifications({ today: "2026-05-31", returnReminders: [{ id: 1, name: "Ana Fictícia", bloodType: "O+", nextDonation: "2026-05-31" }, { id: 2, name: "Beto Fictício", bloodType: "A-", nextDonation: "2026-06-03" }], expiringBags: [{ id: 1, bloodType: "O-", expiresOn: "2026-05-30", daysLeft: -1, urgency: "vencida" }, { id: 2, bloodType: "B+", expiresOn: "2026-06-05", daysLeft: 5, urgency: "atencao" }] });
+  assert.equal(data.total, 4);
+  assert.equal(data.urgent, 2);
+  assert.equal(data.notifications[0].urgency, "agora");
+  assert.match(data.notifications.find((n) => n.kind === "retorno").body, /já pode doar/);
+  assert.equal((await fetch(base + "/api/admin/notifications")).status, 401);
+  await call("POST", "/api/appointments", person(21));
+  const donation = await call("POST", `/api/admin/appointments/${firstId()}/donation`, screening);
+  assert.ok(donation.data.bagId, JSON.stringify(donation.data));
+  let avisos = (await call("GET", "/api/admin/notifications")).data;
+  assert.equal(avisos.notifications.filter((n) => n.kind === "retorno").length, 0);
+  now.date = "2026-05-31";
+  avisos = (await call("GET", "/api/admin/notifications")).data;
+  const retorno = avisos.notifications.filter((n) => n.kind === "retorno");
+  assert.equal(retorno.length, 1);
+  assert.equal(retorno[0].urgency, "agora");
 });
