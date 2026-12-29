@@ -46,6 +46,7 @@ Estoque por tipo sanguíneo, alerta de validade das bolsas, relatório do dia e 
   - Estoque por tipo sanguíneo com alerta crítico/baixo/estável
   - Alerta de bolsas vencidas ou vencendo em até 7 dias, com urgência e atalho para o estoque
   - Lembrete de retorno do doador (60/90 dias) com botão de WhatsApp
+  - **Avisos automáticos** no Resumo: o sistema gera sozinho os avisos de doadores aptos a retornar e de bolsas vencendo (endpoint `/api/admin/notifications`), com notificação do navegador opcional — sem depender de WhatsApp manual
   - Relatório do dia com botão de copiar
   - Triagem de doadores
   - Controle de bolsas de sangue

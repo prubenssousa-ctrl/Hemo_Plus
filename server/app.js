@@ -86,7 +86,7 @@ export function createApp(db, { clock, secureCookie = process.env.COOKIE_SECURE 
       return { ok: true };
     }, true],
     ["GET", /^\/api\/admin\/me$/, ({ user }) => user],
-    ["GET", /^\/api\/admin\/dashboard$/, () => service.dashboard()],
+    ["GET", /^\/api\/admin\/dashboard$/, () => service.dashboard()],    ["GET", /^\/api\/admin\/notifications$/, () => service.notifications()],
     ["GET", /^\/api\/admin\/appointments$/, ({ query }) => service.appointments(query)],
     ["POST", /^\/api\/admin\/appointments\/(\d+)\/close$/, ({ user, id, body }) => service.closeAppointment(user.id, id, body)],
     ["POST", /^\/api\/admin\/appointments\/(\d+)\/donation$/, ({ user, id, body }) => service.registerDonation(user.id, id, body)],

@@ -229,7 +229,7 @@ function dailyReport(data) {
   ];
 }
 
-async function summaryView() {
+/** Avisos automáticos (HEMO-9): retorno de doadores e bolsas vencendo, gerados pelo sistema. */ async function notificationsSection() { let data; try { data = await api("/admin/notifications"); } catch { return []; } if (!data.total) return [h("p", { class: "stock-ok" }, "Nenhum aviso automático hoje.")]; const enable = "Notification" in window && Notification.permission === "default" ? h("button", { type: "button", class: "copy-report", onclick: async () => { if (await Notification.requestPermission() === "granted") toast("Notificações ativadas neste aparelho."); } }, "Ativar notificações neste aparelho") : null; if ("Notification" in window && Notification.permission === "granted" && data.urgent > 0) { const key = `hemo-notif-${data.today}`; if (!localStorage.getItem(key)) { localStorage.setItem(key, "1"); new Notification("HemoPlus — avisos de hoje", { body: `${data.urgent} aviso(s) urgente(s): doadores aptos a retornar e/ou bolsas vencendo.`, icon: "/icon-192.png" }); } } return [h("p", { class: "hint" }, `${data.total} aviso(s) automático(s), ${data.urgent} urgente(s). Gerados pelo sistema a partir do retorno dos doadores (60/90 dias) e da validade das bolsas.`), enable, h("ul", { class: "notif-list" }, data.notifications.map((n) => h("li", { class: n.urgency === "agora" ? "notif urgent" : "notif" }, h("strong", {}, n.title), h("span", {}, ` — ${n.body}`))))]; } async function summaryView() {
   const data = await api("/admin/dashboard");
   today = data.today;
   const item = (value, label, href, { alert, before } = {}) =>
@@ -256,7 +256,7 @@ async function summaryView() {
     h("h2", {}, "Alerta de validade das bolsas"),
     ...expiryAlert(data.expiringBags ?? []),
     h("h2", {}, "Relatório do dia"),
-    ...dailyReport(data),
+    ...dailyReport(data), h("h2", {}, "Avisos automáticos"), ...(await notificationsSection()),
     h("h2", {}, "Lembrete de retorno do doador"),
     ...returnReminders(data.returnReminders ?? [], today),
   ];

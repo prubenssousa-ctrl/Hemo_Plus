@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { transaction } from "./db.js";
+import { transaction } from "./db.js"; import { buildNotifications } from "./notifications.js";
 import {
   BAG_VALIDITY_DAYS, BLOOD_TYPES, BOOKING_WINDOW_DAYS, EXPIRY_ALERT_DAYS, addDays, ageOn, bagExpiryAlert, eligibilityProblem,
   formatDate, isCpf, isDate, nextDonationDate, normalizeText, screeningProblem, slotTimes, stockLevel,
@@ -375,8 +375,7 @@ export function createService(db, clock = systemClock) {
     });
   }
 
-  return {
-    units, slots, book, lookup, cancelByDonor, publicStock, dashboard, appointments,
-    closeAppointment, registerDonation, donors, donor, bags, moveBag,
+  /** Avisos automáticos do dia: retorno de doadores + bolsas vencendo (HEMO-9). */ function notifications() { return buildNotifications({ today: clock().date, returnReminders: returnReminders(), expiringBags: expiringBags() }); } return { units, slots, book, lookup, cancelByDonor, publicStock, dashboard, appointments,
+    closeAppointment, registerDonation, donors, donor, bags, moveBag, notifications,
   };
 }
